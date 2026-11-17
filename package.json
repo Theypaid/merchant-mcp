@@ -1,0 +1,60 @@
+{
+  "name": "theypaid-merchant-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for the TheyPaid merchant API. One store API key, invoices and assets.",
+  "mcpName": "io.github.theypaid/merchant",
+  "homepage": "https://theypaid.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Theypaid/merchant-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Theypaid/merchant-mcp/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "theypaid-merchant-mcp": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "docs",
+    "examples",
+    "server.json"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "theypaid",
+    "mcp",
+    "merchant",
+    "crypto",
+    "payments"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}

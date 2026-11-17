@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "theypaid-merchant": {
+      "command": "npx",
+      "args": ["-y", "theypaid-merchant-mcp"],
+      "env": {
+        "THEYPAID_API_KEY": "store-api-key"
+      }
+    }
+  }
+}

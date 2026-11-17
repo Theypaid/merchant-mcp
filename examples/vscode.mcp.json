@@ -1,0 +1,20 @@
+{
+  "servers": {
+    "theypaid-merchant": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "theypaid-merchant-mcp"],
+      "env": {
+        "THEYPAID_API_KEY": "${input:theypaid-api-key}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "theypaid-api-key",
+      "description": "TheyPaid store API key from dashboard.theypaid.io",
+      "password": true
+    }
+  ]
+}

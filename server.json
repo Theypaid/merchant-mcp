@@ -1,0 +1,47 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.theypaid/merchant",
+  "title": "TheyPaid Merchant",
+  "description": "Create, read, list, and recheck TheyPaid crypto invoices.",
+  "websiteUrl": "https://theypaid.io",
+  "repository": {
+    "url": "https://github.com/Theypaid/merchant-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "theypaid-merchant-mcp",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "THEYPAID_API_KEY",
+          "description": "Store API key from dashboard.theypaid.io. The key selects the store.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "THEYPAID_BASE_URL",
+          "description": "Merchant API base URL. Default https://merchant.theypaid.io",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "THEYPAID_TIMEOUT_MS",
+          "description": "Per-request timeout in milliseconds. Default 10000.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "number"
+        }
+      ]
+    }
+  ]
+}
