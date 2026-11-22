@@ -8,14 +8,14 @@ TheyPaid is non-custodial. The customer pays the invoice address directly. You c
 
 1. Call `list_store_assets` before creating an invoice.
 2. Choose `assetId` by symbol and network together. If the user names only a symbol and more than one row matches, ask which network. Do not pick the first row.
-3. Call `create_invoice` only when the user asked you to charge someone. `amountInTether` is USDT. `acceptToleranceInTether` is required. Use `0` when the USDT total must match exactly.
+3. Call `create_invoice` only when the user asked you to charge someone. `amountInTether` is USDT, greater than 0, with at most 6 decimal places. `acceptToleranceInTether` is required and must be less than `amountInTether`. Use `0` when the USDT total must match exactly.
 4. Give the customer `paymentLink`, the crypto `amount`, `address`, and `tag` when `tag` is set. `paymentLink` is the hosted checkout.
 5. When the user asks whether it was paid, call `get_invoice`. Fulfill the order only when status is `PAID`.
 6. Call `recheck_invoice` only after `get_invoice` shows `EXPIRED`, and only when the user wants another pay window. Then call `get_invoice` again.
 
 `create_invoice` is not idempotent. Each call creates a new invoice and spends store credit. A timeout is not a reason to call it again. Ask the user before creating another one. Put their order id in `description` when they have one (max 255 characters).
 
-Omit `requiredConfirmations` unless the user set it. Set `callbackUrl` and `redirectUrl` only when the user gave those URLs. TheyPaid does not sign webhooks, and this server does not receive them. `callbackUrl` is only a URL the user already operates.
+Omit `requiredConfirmations` unless the user set it. Set `callbackUrl` and `redirectUrl` only when the user gave those URLs. TheyPaid does not sign webhooks, and this server does not receive them. `callbackUrl` is only a URL the user already operates. Both URLs must be https on a public host name.
 
 There is no poll tool. Call `get_invoice` again when you need a newer status.
 
@@ -79,5 +79,7 @@ On a tool error, repeat `reason` and `description`. When `reason` is `VALIDATION
 - `INVOICE_NOT_EXPIRED` — recheck was called before the invoice was `EXPIRED`.
 - `INVOICE_ALREADY_RETRIED_3_TIMES` — recheck is used up. Create a new invoice.
 - `TIMEOUT` — the merchant API did not answer in time. Read with `get_invoice` or `list_store_invoices` before creating again.
+- `REQUEST_FAILED`, `INVALID_RESPONSE` — the call failed or the answer was unreadable. After a create or recheck, read with `list_store_invoices` or `get_invoice` before trying again, because the first attempt may have gone through.
+- `CANCELLED` — the call was cancelled. Nothing was retried.
 
 Read tools are fine to call when the user wants to look something up. Create and recheck only when the user asked.
