@@ -18,7 +18,8 @@ export function registerMerchantTools(
         description:
           'List crypto assets this store can accept. Pick assetId by symbol and network together. If the user names only a symbol and more than one row matches, ask which network. receiveMode tells the customer what to send: derive is a unique address, memo requires the invoice tag, amount_lock requires the exact crypto amount on the invoice. priceUsdt is the asset price. addressOrPubkey is the store receive material, not the customer payment address. Use an assetId from this list when creating an invoice. The store is fixed by the API key.',
       },
-      async () => runTool(apiKey, () => client.listAssets()),
+      async (extra) =>
+        runTool(apiKey, () => client.listAssets({ signal: extra?.signal })),
     ),
 
     create_invoice: server.registerTool(
@@ -78,7 +79,7 @@ export function registerMerchantTools(
         description,
         callbackUrl,
         redirectUrl,
-      }) =>
+      }, extra) =>
         runTool(apiKey, () =>
           client.createInvoice({
             assetId,
@@ -90,7 +91,7 @@ export function registerMerchantTools(
             ...(description !== undefined ? { description } : {}),
             ...(callbackUrl !== undefined ? { callbackUrl } : {}),
             ...(redirectUrl !== undefined ? { redirectUrl } : {}),
-          }),
+          }, { signal: extra?.signal }),
         ),
     ),
 
@@ -104,8 +105,10 @@ export function registerMerchantTools(
           invoiceId: z.uuid().describe('Invoice UUID'),
         },
       },
-      async ({ invoiceId }) =>
-        runTool(apiKey, () => client.getInvoice(invoiceId)),
+      async ({ invoiceId }, extra) =>
+        runTool(apiKey, () =>
+          client.getInvoice(invoiceId, { signal: extra?.signal }),
+        ),
     ),
 
     list_store_invoices: server.registerTool(
@@ -130,8 +133,10 @@ export function registerMerchantTools(
             .describe('Page size (max 100)'),
         },
       },
-      async ({ offset, limit }) =>
-        runTool(apiKey, () => client.listInvoices(offset ?? 0, limit ?? 10)),
+      async ({ offset, limit }, extra) =>
+        runTool(apiKey, () =>
+          client.listInvoices(offset ?? 0, limit ?? 10, { signal: extra?.signal }),
+        ),
     ),
 
     recheck_invoice: server.registerTool(
@@ -144,16 +149,18 @@ export function registerMerchantTools(
           invoiceId: z.uuid().describe('Invoice UUID'),
         },
       },
-      async ({ invoiceId }) =>
-        runTool(apiKey, () => client.recheckInvoice(invoiceId)),
+      async ({ invoiceId }, extra) =>
+        runTool(apiKey, () =>
+          client.recheckInvoice(invoiceId, { signal: extra?.signal }),
+        ),
     ),
   };
 }
 
 async function runTool(apiKey: string, fn: () => Promise<unknown>) {
   try {
-    return toolSuccess(await fn());
+    return toolSuccess(await fn(), apiKey);
   } catch (error) {
-    return toolFailure(errorPayload(error, apiKey));
+    return toolFailure(errorPayload(error, apiKey), apiKey);
   }
 }
