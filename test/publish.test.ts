@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { SERVER_VERSION } from '../src/server.js';
+
 function fromRoot(path: string): URL {
   return new URL(`../${path}`, import.meta.url);
 }
@@ -10,6 +12,27 @@ function readJson(path: string): unknown {
 }
 
 describe('publish files', () => {
+  it('keeps the CLI and the library entry apart', () => {
+    const pkg = readJson('package.json') as {
+      bin: Record<string, string>;
+      main: string;
+      types: string;
+      exports: Record<string, unknown>;
+      scripts: Record<string, string>;
+    };
+    expect(pkg.bin['theypaid-merchant-mcp']).toBe('./dist/index.js');
+    expect(pkg.main).toBe('./dist/lib.js');
+    expect(pkg.types).toBe('./dist/lib.d.ts');
+    expect(pkg.exports['.']).toEqual({
+      types: './dist/lib.d.ts',
+      import: './dist/lib.js',
+    });
+    expect(pkg.scripts.prepack).toBe('npm run build');
+    expect(readFileSync(fromRoot('src/index.ts'), 'utf8')).toMatch(
+      /^#!\/usr\/bin\/env node\n/,
+    );
+  });
+
   it('keeps server.json aligned with package.json', () => {
     const pkg = readJson('package.json') as {
       name: string;
@@ -42,6 +65,7 @@ describe('publish files', () => {
     expect(server.packages[0].identifier).toBe(pkg.name);
     expect(server.packages[0].version).toBe(pkg.version);
     expect(server.packages[0].transport.type).toBe('stdio');
+    expect(SERVER_VERSION).toBe(pkg.version);
 
     const apiKey = server.packages[0].environmentVariables.find(
       (item) => item.name === 'THEYPAID_API_KEY',
