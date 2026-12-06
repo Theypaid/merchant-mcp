@@ -6,12 +6,13 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # package.json "engines" says Node 18 or newer, so test each line.
-        node-version: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest]
+        # Node 18+ is supported at runtime. Vitest 5 needs Node 22+.
+        node-version: [18, 20, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,20 +20,10 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run lint
       - run: npm run build
-      - name: Check the npm package contents
-        run: |
-          npm pack --dry-run --ignore-scripts --json > pack.json
-          node -e "
-            const files = require('./pack.json')[0].files.map((f) => f.path);
-            const need = ['dist/index.js', 'dist/lib.js', 'dist/lib.d.ts', 'server.json', 'README.md', 'LICENSE'];
-            const missing = need.filter((f) => !files.includes(f));
-            if (missing.length) { console.error('Missing from the package: ' + missing.join(', ')); process.exit(1); }
-            console.log('Package has ' + files.length + ' files, including ' + need.join(', '));
-          "
-      - name: Check that importing the package has no side effects
-        run: node --input-type=module -e "const m = await import('./dist/lib.js'); if (typeof m.createMerchantServer !== 'function') process.exit(1); console.log('library import ok');"
-        env:
-          THEYPAID_API_KEY: ''
+      - run: npm test
+        if: matrix.node-version == 22 || matrix.node-version == 24
+      - run: npm run test:package
+      - run: npm audit --audit-level=low
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 24

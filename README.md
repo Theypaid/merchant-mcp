@@ -10,7 +10,7 @@ Customers pay the invoice address directly. The server cannot cancel, refund, or
 | Transport | stdio |
 | API | `https://merchant.theypaid.io` |
 | Registry name | `io.github.theypaid/merchant` |
-| Package | [`theypaid-merchant-mcp`](https://www.npmjs.com/package/theypaid-merchant-mcp) |
+| Package | `theypaid-merchant-mcp` (npm publication pending) |
 
 | Document | What it is |
 | --- | --- |
@@ -25,7 +25,7 @@ The server also sends a short copy of the agent rules as MCP instructions.
 ## Authentication
 
 1. Open [dashboard.theypaid.io](https://dashboard.theypaid.io) and select the store.
-2. Create a store API key. The key is the store. Tools do not take a store id.
+2. Create a store API key under Store → API Keys. The key selects the store. Tools do not take a store id.
 3. Put the key in `THEYPAID_API_KEY` in the MCP client config. It is not a tool argument.
 4. Keep the key out of git and out of the chat.
 
@@ -41,11 +41,30 @@ Every merchant request sends header `apiKey`. A missing or revoked key fails sta
 
 ## Install
 
+The package has not been published to npm yet. To run it now from this source checkout:
+
 ```bash
-npx -y theypaid-merchant-mcp
+npm ci
+npm run build
 ```
 
-The process speaks MCP over stdin and stdout. Copy one of the client files and replace the key:
+Configure your MCP client to run `node` with the absolute path to `dist/index.js` as its sole argument. For example:
+
+```json
+{
+  "mcpServers": {
+    "theypaid-merchant": {
+      "command": "node",
+      "args": ["/absolute/path/to/merchant-mcp/dist/index.js"],
+      "env": { "THEYPAID_API_KEY": "store-api-key" }
+    }
+  }
+}
+```
+
+On Windows, use an absolute path such as `C:\\projects\\merchant-mcp\\dist\\index.js`. The process speaks MCP over stdin and stdout; do not run it in a browser. Restart your MCP client after changing its configuration, then ask it to list the store assets to verify the connection.
+
+After npm publication, `npx -y theypaid-merchant-mcp` and these ready-made client configs will work:
 
 - Cursor: [examples/cursor.mcp.json](examples/cursor.mcp.json)
 - Claude Desktop: [examples/claude_desktop_config.json](examples/claude_desktop_config.json). On macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`. On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`.
@@ -65,7 +84,18 @@ Cursor snippet:
 }
 ```
 
-From a checkout, `npm install` then `npm run build`, and point `command` at `node` with `args` `["dist/index.js"]`.
+The example configs under `examples/` use the npm package and are intended for after publication. Until then, replace `npx` and its arguments with the local `node` command shown above.
+
+## Use it with an AI assistant
+
+Once the server is connected, try these requests in your MCP client:
+
+- "List the payment assets available to my TheyPaid store. Include each network."
+- "Create a 49.99 USDT invoice for order 1001 using USDT on Tron, with zero underpayment tolerance."
+- "Check invoice `<invoice-id>` and tell me whether it is paid."
+- "If invoice `<invoice-id>` is expired, recheck it and read its new status."
+
+The assistant should ask which network to use when a symbol has more than one matching asset. It should never ask for your API key in chat, create another invoice after an ambiguous error, or treat `PENDING` or `WAITING` as paid. Full agent instructions are in [docs/agent.md](docs/agent.md), and the server sends the essential rules to MCP clients automatically. The HTTP contract is described in the [TheyPaid Merchant API documentation](https://theypaid.io/docs).
 
 ## Tools
 
@@ -81,20 +111,23 @@ The three read tools are marked `readOnlyHint`. `create_invoice` and `recheck_in
 
 `create_invoice` sends `assetId`, `amountInTether`, `acceptToleranceInTether`, and optional `requiredConfirmations`, `description`, `callbackUrl`, and `redirectUrl`. Field tables and sample responses are in [docs/tools.md](docs/tools.md). A worked session is in [examples/create-invoice.md](examples/create-invoice.md).
 
-Amounts are USDT with at most 6 decimal places. `amountInTether` must be greater than 0, and `acceptToleranceInTether` must be less than it. `callbackUrl` and `redirectUrl` must be https on a public host name. The server rejects other values before calling the API.
+Amounts are USDT with at most 6 decimal places. Tool inputs can be numbers or decimal strings; use strings for values of 1,000,000 USDT or more. Values that would change when converted to the API's JSON number format are rejected. `amountInTether` must be greater than 0, and `acceptToleranceInTether` must be less than it after normalization. `callbackUrl` and `redirectUrl` must be https on a public host name.
 
 Fulfill an order only when `get_invoice` returns `PAID`. `recheck_invoice` succeeds only when the invoice is `EXPIRED`.
 
-Tool errors return `statusCode`, `reason`, `description`, and `details` on validation failures, with `isError: true`. Reads are retried after HTTP 429, 5xx, or a network error. `create_invoice` and `recheck_invoice` are retried only after 429, because after a 5xx or a dropped connection the first attempt may already have gone through. The full list is [docs/errors.md](docs/errors.md).
+Tool errors return `statusCode`, `reason`, `description`, and `details` on validation failures, with `isError: true`. Unexpected successful API response shapes also return `INVALID_RESPONSE`. Reads are retried after HTTP 429, 5xx, or a network error. `create_invoice` and `recheck_invoice` are retried only after 429, because after a 5xx or a dropped connection the first attempt may already have gone through. The full list is [docs/errors.md](docs/errors.md).
 
 ## Develop
 
 ```bash
-npm install
+npm ci
 npm test
 npm run lint
 npm run build
+npm run test:package
 ```
+
+Development tests use Node.js 22 or newer. The built MCP server supports Node.js 18 or newer. `npm run test:package` packs and installs the package in a temporary directory, starts its CLI, and calls it through a real MCP client against a local mock API. With a store key, `npm run test:live` performs read-only checks against TheyPaid; see [CONTRIBUTING.md](CONTRIBUTING.md) for optional write tests.
 
 `npm run build` writes `dist/index.js`, the CLI, and `dist/lib.js`, the library entry. Importing the package has no side effects:
 

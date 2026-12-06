@@ -101,7 +101,10 @@ describe('what an MCP host sees', () => {
 
   it('creates an invoice with the rounded body', async () => {
     const { calls } = await connect(
-      () => new Response('{"id":"inv-1","status":"PENDING"}', { status: 200 }),
+      () => new Response(JSON.stringify({
+        id: invoiceId, status: 'PENDING', amount: '0.3', address: 'TExample',
+        paymentLink: `https://pay.example/invoice/${invoiceId}`,
+      }), { status: 200 }),
     );
     const result = await call('create_invoice', {
       assetId,
@@ -121,6 +124,18 @@ describe('what an MCP host sees', () => {
       },
     });
   });
+
+  it('accepts a precise decimal string and sends a JSON number to TheyPaid', async () => {
+    const { calls } = await connect(() => new Response(JSON.stringify({
+      id: invoiceId, status: 'PENDING', amount: '1000000.000001', address: 'TExample',
+      paymentLink: `https://pay.example/invoice/${invoiceId}`,
+    }), { status: 200 }));
+    const result = await call('create_invoice', {
+      assetId, amountInTether: '1000000.000001', acceptToleranceInTether: '0',
+    });
+    expect(result.isError).toBeFalsy();
+    expect(calls[0].body).toMatchObject({ amountInTether: 1000000.000001 });
+  });
 });
 
 describe('input the schema rejects before any API call', () => {
@@ -132,7 +147,7 @@ describe('input the schema rejects before any API call', () => {
     ['create_invoice', { ...good, amountInTether: -5 }, 'amountInTether'],
     ['create_invoice', { ...good, amountInTether: 1e300 }, 'amountInTether'],
     ['create_invoice', { ...good, amountInTether: 1.1234567 }, 'amountInTether'],
-    ['create_invoice', { ...good, amountInTether: '10' }, 'amountInTether'],
+    ['create_invoice', { ...good, amountInTether: '10.0000001' }, 'amountInTether'],
     ['create_invoice', { ...good, acceptToleranceInTether: -1 }, 'acceptToleranceInTether'],
     ['create_invoice', { ...good, callbackUrl: 'http://shop.example/cb' }, 'callbackUrl'],
     ['create_invoice', { ...good, callbackUrl: 'https://169.254.169.254/latest' }, 'callbackUrl'],

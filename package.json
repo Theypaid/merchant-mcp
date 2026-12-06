@@ -37,6 +37,8 @@
     "build": "tsup",
     "prepack": "npm run build",
     "test": "vitest run",
+    "test:package": "npm run build && node scripts/smoke-package.mjs",
+    "test:live": "npm run build && node scripts/live-test.mjs",
     "lint": "tsc --noEmit"
   },
   "keywords": [
@@ -54,9 +56,12 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.7",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
-    "vitest": "^1.0.0"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }

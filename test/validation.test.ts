@@ -19,7 +19,10 @@ function setup() {
   const bodies: unknown[] = [];
   const fetchImpl: FetchLike = async (_input, init) => {
     bodies.push(typeof init?.body === 'string' ? JSON.parse(init.body) : undefined);
-    return new Response(JSON.stringify({ id: 'inv-1', status: 'PENDING' }), {
+    return new Response(JSON.stringify({
+      id: '11111111-1111-4111-8111-111111111111',
+      status: 'PENDING', amount: '10', address: 'TExample', paymentLink: 'https://pay.example/invoice',
+    }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -52,7 +55,7 @@ describe('create_invoice amounts', () => {
     expect(result.isError).toBe(true);
     expect(JSON.parse(result.content[0].text)).toMatchObject({
       reason: 'VALIDATION_FAILED',
-      details: { acceptToleranceInTether: ['must be less than amountInTether'] },
+      details: { acceptToleranceInTether: ['must be less than amountInTether after normalization'] },
     });
   });
 
@@ -65,6 +68,31 @@ describe('create_invoice amounts', () => {
     });
 
     expect(bodies[0]).toMatchObject({ amountInTether: 0.3, acceptToleranceInTether: 0 });
+  });
+
+  it('rejects equal amounts after normalization', async () => {
+    const { tools, bodies } = setup();
+    const result = await callTool(tools.create_invoice, {
+      assetId,
+      amountInTether: 0.1 + 0.2,
+      acceptToleranceInTether: 0.3,
+    });
+    expect(result.isError).toBe(true);
+    expect(bodies).toHaveLength(0);
+  });
+
+  it('preserves a large decimal string only when the API number is exact', async () => {
+    const { tools, bodies } = setup();
+    await callTool(tools.create_invoice, {
+      assetId, amountInTether: '1000000.000001', acceptToleranceInTether: '0',
+    });
+    expect(bodies[0]).toMatchObject({ amountInTether: 1000000.000001 });
+
+    const rejected = await callTool(tools.create_invoice, {
+      assetId, amountInTether: '8999999999.000001', acceptToleranceInTether: '0',
+    });
+    expect(rejected.isError).toBe(true);
+    expect(bodies).toHaveLength(1);
   });
 });
 

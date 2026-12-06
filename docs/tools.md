@@ -4,7 +4,7 @@ The server exposes five tools. The store API key selects the store. No tool acce
 
 `list_store_assets`, `get_invoice`, and `list_store_invoices` are annotated `readOnlyHint: true`. `create_invoice` and `recheck_invoice` are annotated `destructiveHint: true` and `idempotentHint: false`, because each call spends store credit.
 
-Amounts you send are USDT numbers with at most 6 decimal places. Amounts you read back are decimal strings. Quote them as returned. Dates are ISO-8601 strings.
+Amounts you send are USDT numbers or decimal strings with at most 6 decimal places. Use strings at or above 1,000,000 USDT so the intended digits are preserved. The server converts them to API JSON numbers only if that conversion leaves the amount unchanged. Amounts you read back are decimal strings. Quote them as returned. Dates are ISO-8601 strings.
 
 `asset.symbol` on an invoice is the asset display name. `symbol` on `list_store_assets` is the asset symbol. Match a symbol from `list_store_assets`, then pass that row's `assetId`.
 
@@ -60,14 +60,14 @@ Create one invoice. Same body as `POST /invoice`. Each call creates a new invoic
 | Field | Required | Type | Limits |
 | --- | --- | --- | --- |
 | `assetId` | yes | UUID | From `list_store_assets` |
-| `amountInTether` | yes | number | Greater than 0, at most 9,000,000,000, at most 6 decimal places. The USDT price |
-| `acceptToleranceInTether` | yes | number | Minimum 0 and less than `amountInTether`, at most 6 decimal places. Underpayment in USDT still accepted. `0` means the USDT total must match |
+| `amountInTether` | yes | number or decimal string | Greater than 0, at most 9,000,000,000, at most 6 decimal places. Use a string at or above 1,000,000 |
+| `acceptToleranceInTether` | yes | number or decimal string | Minimum 0 and less than `amountInTether` after normalization, at most 6 decimal places. `0` means an exact USDT total |
 | `requiredConfirmations` | no | integer | 0–100. Omit to use the asset default |
 | `description` | no | string | Max 255. Use it for an order id |
 | `callbackUrl` | no | URL | https on a public host name, max 2048. Only when the user supplied it |
 | `redirectUrl` | no | URL | https on a public host name, max 2048. Only when the user supplied it |
 
-The server does not send `expiresMins` or `storeId`. A public host name means no IP address, no `localhost`, and no `.local`, `.localhost`, `.internal`, `.lan`, or `.home.arpa` name. Float noise such as `0.1 + 0.2` is rounded to 6 decimals before sending.
+The server does not send `expiresMins` or `storeId`. A public host name means no IP address, no `localhost`, and no `.local`, `.localhost`, `.internal`, `.lan`, or `.home.arpa` name. Float noise such as `0.1 + 0.2` is normalized to 6 decimals before comparison and sending. A large value that cannot be represented unchanged as an API JSON number is rejected.
 
 `create_invoice` is sent once. If it fails with `TIMEOUT`, `REQUEST_FAILED`, `INVALID_RESPONSE`, or a 5xx, the invoice may still have been created. Check `list_store_invoices` before calling it again.
 

@@ -112,7 +112,10 @@ describe('requests that change state are sent once', () => {
 
   it('does retry a POST refused with 429, because the API did not run it', async () => {
     const { fetchImpl, calls } = counting((attempt) =>
-      attempt === 1 ? json(429, { reason: 'TOO_MANY_REQUESTS' }) : json(200, { id: 'inv-1' }),
+      attempt === 1 ? json(429, { reason: 'TOO_MANY_REQUESTS' }) : json(200, {
+        id: invoiceId, status: 'PENDING', amount: '12.5', address: 'TExample',
+        paymentLink: `https://pay.example/invoice/${invoiceId}`,
+      }),
     );
     const result = await callTool(toolsWith(fetchImpl).create_invoice, createArgs);
 
@@ -176,6 +179,29 @@ describe('reads', () => {
     expect(payload(result)).toMatchObject({ statusCode: 200, reason: 'INVALID_RESPONSE' });
   });
 
+  it('rejects a malformed paid invoice instead of reporting success', async () => {
+    const { fetchImpl } = counting(() => json(200, { status: 'PAID' }));
+    const result = await callTool(toolsWith(fetchImpl).get_invoice, { invoiceId });
+    expect(result.isError).toBe(true);
+    expect(payload(result)).toMatchObject({ statusCode: 200, reason: 'INVALID_RESPONSE' });
+  });
+
+  it('rejects an invoice response for another invoice id', async () => {
+    const { fetchImpl } = counting(() => json(200, {
+      id: '44444444-4444-4444-8444-444444444444', status: 'PAID',
+    }));
+    const result = await callTool(toolsWith(fetchImpl).get_invoice, { invoiceId });
+    expect(payload(result)).toMatchObject({ statusCode: 200, reason: 'INVALID_RESPONSE' });
+  });
+
+  it('does not retry a create response with missing payment instructions', async () => {
+    const { fetchImpl, calls } = counting(() => json(200, { id: invoiceId, status: 'PENDING' }));
+    const result = await callTool(toolsWith(fetchImpl).create_invoice, createArgs);
+    expect(calls).toHaveLength(1);
+    expect(payload(result)).toMatchObject({ statusCode: 200, reason: 'INVALID_RESPONSE' });
+    expect(String(payload(result).description)).toContain('may have succeeded');
+  });
+
   it('shortens a long non-JSON error body', async () => {
     const { fetchImpl } = counting(
       () => new Response(`<html>${'x'.repeat(5000)}</html>`, { status: 404 }),
@@ -209,7 +235,9 @@ describe('the API key never reaches tool output', () => {
   });
 
   it('removes the key from a successful result', async () => {
-    const { fetchImpl } = counting(() => json(200, { echo: apiKey }));
+    const { fetchImpl } = counting(() => json(200, [{
+      assetId: invoiceId, symbol: 'USDT', network: 'tron', echo: apiKey,
+    }]));
     const result = await callTool(toolsWith(fetchImpl).list_store_assets);
 
     expect(result.content[0].text).not.toContain(apiKey);

@@ -57,7 +57,7 @@ Input that breaks a tool's schema, such as a bad UUID or an `http` callback URL,
 | `TIMEOUT` | The merchant API did not answer within `THEYPAID_TIMEOUT_MS`, headers and body included. Read with `get_invoice` or `list_store_invoices` before creating again. |
 | `REQUEST_FAILED` | The network call failed. `description` has the cause, such as `ECONNREFUSED`. Reads were retried first. For a create or recheck, read before trying again. |
 | `HTTP_ERROR` | The API returned a body this server could not read as the usual error shape. `description` has the response text, cut to 500 characters. |
-| `INVALID_RESPONSE` | The API answered 2xx with a body that is not JSON, often a proxy or captive-portal page. For a create or recheck, read before trying again. |
+| `INVALID_RESPONSE` | The API answered 2xx with non-JSON or an unexpected JSON shape. For a create or recheck, read before trying again. |
 | `CANCELLED` | The MCP client cancelled the tool call. The request was stopped and not retried. |
 
 Startup without `THEYPAID_API_KEY` prints `THEYPAID_API_KEY is required` and exits. A `THEYPAID_BASE_URL` that is not https (except `localhost`), or a `THEYPAID_TIMEOUT_MS` outside 1 to 600000, also stops startup with a message. That happens before any tool call.

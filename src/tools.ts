@@ -3,28 +3,13 @@ import type { RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
 import type { MerchantClient } from './client.js';
+import { parseUsdt, USDT_INPUT_DESCRIPTION } from './money.js';
 import { errorPayload, toolFailure, toolSuccess } from './tool-result.js';
-
-// USDT has 6 decimals. Above this value a JS number can no longer hold every
-// 6-decimal amount exactly (Number.MAX_SAFE_INTEGER / 10^6 is about 9.007e9).
-const MAX_USDT = 9_000_000_000;
-const USDT_SCALE = 1_000_000;
-
-// Allows float noise such as 0.1 + 0.2, rejects a real 7th decimal.
-function hasAtMostSixDecimals(value: number): boolean {
-  const scaled = value * USDT_SCALE;
-  return Math.abs(scaled - Math.round(scaled)) < 1e-6;
-}
-
-function toUsdt(value: number): number {
-  return Math.round(value * USDT_SCALE) / USDT_SCALE;
-}
 
 const usdt = () =>
   z
-    .number()
-    .max(MAX_USDT)
-    .refine(hasAtMostSixDecimals, { error: 'Use at most 6 decimal places' });
+    .union([z.number(), z.string()])
+    .refine((value) => parseUsdt(value) !== null, { error: USDT_INPUT_DESCRIPTION });
 
 // TheyPaid's servers call callbackUrl and the customer's browser opens
 // redirectUrl, so both must be https on a public host name. The hostname
@@ -82,7 +67,7 @@ export function registerMerchantTools(
         title: 'Create invoice',
         annotations: SPENDS_CREDIT,
         description:
-          'Create a USDT-denominated invoice for this store, same as POST /invoice. amountInTether is the price in USDT. acceptToleranceInTether is required, at least 0 and less than amountInTether; pass 0 when the USDT total must match exactly. Amounts take at most 6 decimal places. Omit requiredConfirmations unless the user set it. Set callbackUrl and redirectUrl only when the user gave those URLs; both must be https with a public host name. Put an order id in description when the user has one (max 255). This call is not idempotent: each call creates a new invoice and spends store credit. A timeout is not a reason to call it again. These tools cannot cancel, refund, or edit the invoice. The result includes address, crypto amount, optional tag, and paymentLink. paymentLink is the hosted checkout. If tag is set, the customer must include that memo. The create status is PENDING until get_invoice returns WAITING, PAID, INSUFFICIENT, or EXPIRED.',
+          'Create a USDT-denominated invoice for this store, same as POST /invoice. amountInTether is the price in USDT. acceptToleranceInTether is required, at least 0 and less than amountInTether; pass 0 when the USDT total must match exactly. Amounts take at most 6 decimal places; use decimal strings at or above 1,000,000 USDT. Omit requiredConfirmations unless the user set it. Set callbackUrl and redirectUrl only when the user gave those URLs; both must be https with a public host name. Put an order id in description when the user has one (max 255). This call is not idempotent: each call creates a new invoice and spends store credit. A timeout is not a reason to call it again. These tools cannot cancel, refund, or edit the invoice. The result includes address, crypto amount, optional tag, and paymentLink. paymentLink is the hosted checkout. If tag is set, the customer must include that memo. The create status is PENDING until get_invoice returns WAITING, PAID, INSUFFICIENT, or EXPIRED.',
         inputSchema: {
           assetId: z
             .uuid()
@@ -90,12 +75,13 @@ export function registerMerchantTools(
               'Asset UUID from list_store_assets. Match symbol and network.',
             ),
           amountInTether: usdt()
-            .positive()
-            .describe('Invoice amount in USDT, greater than 0, at most 6 decimal places'),
+            .refine((value) => (parseUsdt(value)?.micro ?? 0n) > 0n, {
+              error: 'amountInTether must be greater than 0',
+            })
+            .describe(`Invoice price. ${USDT_INPUT_DESCRIPTION}`),
           acceptToleranceInTether: usdt()
-            .min(0)
             .describe(
-              'Underpayment in USDT still accepted as paid. Less than amountInTether. Use 0 for an exact USDT total.',
+              `Underpayment accepted as paid; must be less than the invoice price. Use 0 for an exact total. ${USDT_INPUT_DESCRIPTION}`,
             ),
           requiredConfirmations: z
             .number()
@@ -132,15 +118,17 @@ export function registerMerchantTools(
         callbackUrl,
         redirectUrl,
       }, extra) => {
-        // Cross-field rule the input schema cannot express. A tolerance as
-        // large as the amount would accept an invoice paid with nothing.
-        if (acceptToleranceInTether >= amountInTether) {
+        const amount = parseUsdt(amountInTether);
+        const tolerance = parseUsdt(acceptToleranceInTether);
+        // Compare the exact values that will be sent to the API. Comparing
+        // the original floating point numbers can let equal values through.
+        if (!amount || !tolerance || amount.micro === 0n || tolerance.micro >= amount.micro) {
           return toolFailure(
             {
               reason: 'VALIDATION_FAILED',
-              description: 'acceptToleranceInTether must be less than amountInTether.',
+              description: 'Use valid USDT amounts with a tolerance less than the invoice amount.',
               details: {
-                acceptToleranceInTether: ['must be less than amountInTether'],
+                acceptToleranceInTether: ['must be less than amountInTether after normalization'],
               },
             },
             apiKey,
@@ -149,8 +137,8 @@ export function registerMerchantTools(
         return runTool(apiKey, () =>
           client.createInvoice({
             assetId,
-            amountInTether: toUsdt(amountInTether),
-            acceptToleranceInTether: toUsdt(acceptToleranceInTether),
+            amountInTether: amount.apiNumber,
+            acceptToleranceInTether: tolerance.apiNumber,
             ...(requiredConfirmations !== undefined
               ? { requiredConfirmations }
               : {}),

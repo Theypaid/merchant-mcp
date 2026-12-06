@@ -5,6 +5,7 @@ import {
   MerchantResponseError,
   MerchantTimeoutError,
 } from './errors.js';
+import { validateResponse, type ResponseKind } from './response.js';
 
 export interface CreateInvoiceBody {
   assetId: string;
@@ -141,19 +142,19 @@ export class MerchantClient {
   ) {}
 
   listAssets(options?: RequestOptions): Promise<unknown> {
-    return this.request('GET', '/store/assets', options);
+    return this.request('GET', '/store/assets', 'assets', options);
   }
 
   createInvoice(body: CreateInvoiceBody, options?: RequestOptions): Promise<unknown> {
-    return this.request('POST', '/invoice', { ...options, body });
+    return this.request('POST', '/invoice', 'created', { ...options, body });
   }
 
   getInvoice(invoiceId: string, options?: RequestOptions): Promise<unknown> {
-    return this.request('GET', `/invoice/${encodeURIComponent(invoiceId)}`, options);
+    return this.request('GET', `/invoice/${encodeURIComponent(invoiceId)}`, 'invoice', options, invoiceId);
   }
 
   listInvoices(offset: number, limit: number, options?: RequestOptions): Promise<unknown> {
-    return this.request('GET', '/store/invoices', {
+    return this.request('GET', '/store/invoices', 'invoices', {
       ...options,
       query: { offset, limit },
     });
@@ -163,6 +164,7 @@ export class MerchantClient {
     return this.request(
       'POST',
       `/invoice/${encodeURIComponent(invoiceId)}/recheck`,
+      'rechecked',
       options,
     );
   }
@@ -170,10 +172,12 @@ export class MerchantClient {
   private async request(
     method: Method,
     path: string,
+    responseKind: ResponseKind,
     options?: RequestOptions & {
       body?: CreateInvoiceBody;
       query?: Record<string, string | number | undefined>;
     },
+    expectedInvoiceId?: string,
   ): Promise<unknown> {
     let url = `${this.cfg.baseUrl}${path}`;
     if (options?.query) {
@@ -233,7 +237,7 @@ export class MerchantClient {
               response.status,
             );
           }
-          return body.json;
+          return validateResponse(responseKind, body.json, response.status, method === 'POST', expectedInvoiceId);
         }
         if (!shouldRetry(method, response.status) || attempt >= RETRIES) {
           throw new MerchantApiError(

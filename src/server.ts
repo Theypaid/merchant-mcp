@@ -10,10 +10,11 @@ export const SERVER_INSTRUCTIONS = [
   'One TheyPaid store. The API key is the store. Do not pass a store id.',
   'Non-custodial. Customers pay address plus tag when tag is set, for the crypto amount. Also give them paymentLink.',
   'Amounts you send are USDT. Call list_store_assets and match symbol and network before create_invoice.',
+  'Use a decimal string for invoice amounts of 1,000,000 USDT or more. Check the returned invoice id, asset, and amount against the order before fulfillment.',
   'get_invoice and list_store_invoices return only WAITING, PAID, INSUFFICIENT, or EXPIRED. create_invoice returns PENDING, which only means it was created. Fulfill only on PAID. A detected or confirming payment stays WAITING.',
   'create_invoice spends credit and is not idempotent. After TIMEOUT or REQUEST_FAILED from create_invoice or recheck_invoice, read with list_store_invoices or get_invoice before trying again. These tools cannot cancel, refund, edit, top up credit, or manage the store.',
   'recheck_invoice is only for EXPIRED, then get_invoice.',
-  'On a tool error, repeat reason and description. Read tools are fine. Create and recheck only when the user asked.',
+  'On a tool error, repeat reason and description. INVALID_RESPONSE on a write may mean the write succeeded; read before trying again. Read tools are fine. Create and recheck only when the user asked.',
 ].join('\n');
 
 export function createMerchantServer(

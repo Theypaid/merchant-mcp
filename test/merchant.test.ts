@@ -126,7 +126,7 @@ describe('merchant tools', () => {
 
   it('lists assets with the apiKey header', async () => {
     const { fetchImpl, calls } = mockFetch(() =>
-      jsonResponse(200, [{ assetId: 'asset-1', symbol: 'USDT', network: 'tron' }]),
+      jsonResponse(200, [{ assetId: '22222222-2222-4222-8222-222222222222', symbol: 'USDT', network: 'tron' }]),
     );
     const tools = registerMerchantTools(
       new McpServer({ name: 'test', version: '0.0.0' }),
@@ -142,7 +142,7 @@ describe('merchant tools', () => {
     expect(calls[0].headers.apikey).toBe(apiKey);
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.content[0].text)).toEqual([
-      { assetId: 'asset-1', symbol: 'USDT', network: 'tron' },
+      { assetId: '22222222-2222-4222-8222-222222222222', symbol: 'USDT', network: 'tron' },
     ]);
     expect(result.content[0].text).not.toContain(apiKey);
   });
@@ -153,6 +153,8 @@ describe('merchant tools', () => {
         id: '11111111-1111-4111-8111-111111111111',
         paymentLink: 'https://pay.example/inv-1',
         status: 'PENDING',
+        amount: '12.5',
+        address: 'TExample',
       }),
     );
     const tools = registerMerchantTools(
@@ -195,7 +197,7 @@ describe('merchant tools', () => {
       if (call.url.includes('/store/invoices')) {
         return jsonResponse(200, []);
       }
-      return jsonResponse(200, { id: 'inv-1', status: 'PAID' });
+      return jsonResponse(200, { id: '33333333-3333-4333-8333-333333333333', status: 'PAID' });
     });
     const tools = registerMerchantTools(
       new McpServer({ name: 'test', version: '0.0.0' }),
@@ -259,7 +261,7 @@ describe('merchant tools', () => {
           description: 'An unexpected error occurred.',
         });
       }
-      return jsonResponse(200, { ok: true });
+      return jsonResponse(200, []);
     });
     const tools = registerMerchantTools(
       new McpServer({ name: 'test', version: '0.0.0' }),
@@ -271,7 +273,7 @@ describe('merchant tools', () => {
 
     expect(calls).toHaveLength(2);
     expect(result.isError).toBeUndefined();
-    expect(JSON.parse(result.content[0].text)).toEqual({ ok: true });
+    expect(JSON.parse(result.content[0].text)).toEqual([]);
   });
 
   it('describes the constraint that stops the common mistake', () => {

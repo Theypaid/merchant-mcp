@@ -29,7 +29,7 @@ describe('publish files', () => {
     });
     expect(pkg.scripts.prepack).toBe('npm run build');
     expect(readFileSync(fromRoot('src/index.ts'), 'utf8')).toMatch(
-      /^#!\/usr\/bin\/env node\n/,
+      /^#!\/usr\/bin\/env node\r?\n/,
     );
   });
 

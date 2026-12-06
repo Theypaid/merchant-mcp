@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Invoice amounts are normalized to exact micro-USDT before tolerance checks. Decimal strings are accepted for large amounts, and values that would change on the JSON number wire format are rejected.
+- Successful API responses are checked for the expected shape. `get_invoice` also checks that the returned id matches the requested invoice.
+- The live test uses the current build, and a package smoke test installs the npm tarball and calls the CLI through an MCP client.
+- Dependency updates resolve the reported npm audit findings. The development test runner now uses Node 22 or newer; the published runtime still supports Node 18 or newer.
+- CI covers Windows and Linux with Node 18, 20, 22, and 24, including a packaged CLI smoke test and dependency audit.
 - `create_invoice` and `recheck_invoice` are no longer retried after a 5xx or a network error. One tool call could create two invoices. They still retry after 429.
 - The timeout covers the response body. A response that stalled after its headers used to hang forever.
 - 429 retries wait for `Retry-After`, up to 5 seconds.
@@ -13,7 +18,6 @@
 - Tool calls stop when the MCP client cancels them.
 - Importing the package no longer starts the server. `main` and `exports` point at `dist/lib.js`; the `bin` is still `dist/index.js`.
 - `npm pack` and `npm publish` build first.
-- CI runs on Node 18, 20, and 22 and checks the package contents.
 
 ## 1.0.0
 
