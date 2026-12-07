@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- The MCP Registry name is now `io.github.Theypaid/merchant`, matching the GitHub organization's capitalization. The registry compares namespaces case-sensitively and refused the lowercase name.
+
 ## Unreleased
 
 - Invoice amounts are normalized to exact micro-USDT before tolerance checks. Decimal strings are accepted for large amounts, and values that would change on the JSON number wire format are rejected.

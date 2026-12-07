@@ -9,7 +9,7 @@ Customers pay the invoice address directly. The server cannot cancel, refund, or
 | Runtime | Node.js 18+ |
 | Transport | stdio |
 | API | `https://merchant.theypaid.io` |
-| Registry name | `io.github.theypaid/merchant` |
+| Registry name | `io.github.Theypaid/merchant` |
 | Package | `theypaid-merchant-mcp` (npm publication pending) |
 
 | Document | What it is |
