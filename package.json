@@ -1,8 +1,8 @@
 {
   "name": "theypaid-merchant-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MCP server for the TheyPaid merchant API. One store API key, invoices and assets.",
-  "mcpName": "io.github.theypaid/merchant",
+  "mcpName": "io.github.Theypaid/merchant",
   "homepage": "https://theypaid.io",
   "repository": {
     "type": "git",

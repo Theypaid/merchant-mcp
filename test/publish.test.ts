@@ -57,7 +57,7 @@ describe('publish files', () => {
     };
 
     expect(server.name).toBe(pkg.mcpName);
-    expect(server.name).toMatch(/^io\.github\.[a-z0-9.-]+\/[a-z0-9._-]+$/);
+    expect(server.name).toMatch(/^io\.github\.[A-Za-z0-9.-]+\/[a-z0-9._-]+$/);
     expect(server.description.length).toBeGreaterThan(0);
     expect(server.description.length).toBeLessThanOrEqual(100);
     expect(server.version).toBe(pkg.version);

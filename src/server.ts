@@ -4,7 +4,7 @@ import type { MerchantClient } from './client.js';
 import { registerMerchantTools } from './tools.js';
 
 export const SERVER_NAME = 'theypaid-merchant-mcp';
-export const SERVER_VERSION = '1.0.0';
+export const SERVER_VERSION = '1.0.1';
 
 export const SERVER_INSTRUCTIONS = [
   'One TheyPaid store. The API key is the store. Do not pass a store id.',

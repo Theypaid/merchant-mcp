@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.theypaid/merchant",
+  "name": "io.github.Theypaid/merchant",
   "title": "TheyPaid Merchant",
   "description": "Create, read, list, and recheck TheyPaid crypto invoices.",
   "websiteUrl": "https://theypaid.io",
@@ -8,13 +8,13 @@
     "url": "https://github.com/Theypaid/merchant-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "theypaid-merchant-mcp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

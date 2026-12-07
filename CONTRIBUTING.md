@@ -20,6 +20,6 @@ For a live read-only check, set `THEYPAID_API_KEY` in your terminal environment 
 
 1. Verify `npm test`, `npm run lint`, `npm run test:package`, and `npm audit --audit-level=low`. Run a live read-only check with a valid store key.
 2. `npm publish` from this directory when the package owner is ready. The package name is `theypaid-merchant-mcp`; it is not published yet. The `prepack` script builds `dist/` first.
-3. Install the [MCP publisher](https://modelcontextprotocol.io/registry/quickstart) and publish `server.json` to the MCP Registry. The registry name is `io.github.theypaid/merchant`.
+3. Install the [MCP publisher](https://modelcontextprotocol.io/registry/quickstart) and publish `server.json` to the MCP Registry. The registry name is `io.github.Theypaid/merchant`.
 
 The registry checks that the npm package is already published and that its `mcpName` matches `server.json`.
