@@ -10,7 +10,7 @@ Customers pay the invoice address directly. The server cannot cancel, refund, or
 | Transport | stdio |
 | API | `https://merchant.theypaid.io` |
 | Registry name | `io.github.Theypaid/merchant` |
-| Package | `theypaid-merchant-mcp` (npm publication pending) |
+| Package | [`theypaid-merchant-mcp`](https://www.npmjs.com/package/theypaid-merchant-mcp) |
 
 | Document | What it is |
 | --- | --- |
@@ -41,7 +41,29 @@ Every merchant request sends header `apiKey`. A missing or revoked key fails sta
 
 ## Install
 
-The package has not been published to npm yet. To run it now from this source checkout:
+The package is published on npm. Configure your MCP client to run `npx -y theypaid-merchant-mcp` and provide your store API key as an environment variable. Ready-made configurations are available for:
+
+- Cursor: [examples/cursor.mcp.json](examples/cursor.mcp.json)
+- Claude Desktop: [examples/claude_desktop_config.json](examples/claude_desktop_config.json). On macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`. On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`.
+- VS Code: [examples/vscode.mcp.json](examples/vscode.mcp.json) as `.vscode/mcp.json`. The sample prompts for the key instead of storing it.
+
+Cursor snippet:
+
+```json
+{
+  "mcpServers": {
+    "theypaid-merchant": {
+      "command": "npx",
+      "args": ["-y", "theypaid-merchant-mcp"],
+      "env": { "THEYPAID_API_KEY": "store-api-key" }
+    }
+  }
+}
+```
+
+The process speaks MCP over stdin and stdout; do not run it in a browser. Restart your MCP client after changing its configuration, then ask it to list the store assets to verify the connection.
+
+To run from this source checkout instead, build it first:
 
 ```bash
 npm ci
@@ -62,29 +84,7 @@ Configure your MCP client to run `node` with the absolute path to `dist/index.js
 }
 ```
 
-On Windows, use an absolute path such as `C:\\projects\\merchant-mcp\\dist\\index.js`. The process speaks MCP over stdin and stdout; do not run it in a browser. Restart your MCP client after changing its configuration, then ask it to list the store assets to verify the connection.
-
-After npm publication, `npx -y theypaid-merchant-mcp` and these ready-made client configs will work:
-
-- Cursor: [examples/cursor.mcp.json](examples/cursor.mcp.json)
-- Claude Desktop: [examples/claude_desktop_config.json](examples/claude_desktop_config.json). On macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`. On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`.
-- VS Code: [examples/vscode.mcp.json](examples/vscode.mcp.json) as `.vscode/mcp.json`. The sample prompts for the key instead of storing it.
-
-Cursor snippet:
-
-```json
-{
-  "mcpServers": {
-    "theypaid-merchant": {
-      "command": "npx",
-      "args": ["-y", "theypaid-merchant-mcp"],
-      "env": { "THEYPAID_API_KEY": "store-api-key" }
-    }
-  }
-}
-```
-
-The example configs under `examples/` use the npm package and are intended for after publication. Until then, replace `npx` and its arguments with the local `node` command shown above.
+On Windows, use an absolute path such as `C:\\projects\\merchant-mcp\\dist\\index.js`. The example configs under `examples/` use the published npm package.
 
 ## Use it with an AI assistant
 
